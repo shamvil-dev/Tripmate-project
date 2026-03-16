@@ -21,7 +21,8 @@ class HomePage extends StatelessWidget {
 
     // Get User Name
     final authProvider = context.watch<AuthProvider>();
-    final userName = authProvider.currentUser?.name.split(' ').first ?? 'Traveler';
+    final userName =
+        authProvider.currentUser?.name.split(' ').first ?? 'Traveler';
     final userPhoto = authProvider.currentUser?.photoUrl;
 
     return Scaffold(
@@ -38,18 +39,24 @@ class HomePage extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.location_off_rounded, size: 80, color: Colors.grey[400]),
+                      Icon(
+                        Icons.location_off_rounded,
+                        size: 80,
+                        color: Colors.grey[400],
+                      ),
                       const SizedBox(height: 24),
                       Text(
-                        "Location Access Required",
+                        provider.error?.contains("permanently") ?? false
+                            ? "Settings Required"
+                            : "Location Access Required",
                         textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        "We need your location to find the most beautiful places nearby for your next trip.",
+                        provider.error ??
+                            "We need your location to find the most beautiful places nearby for your next trip.",
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Colors.grey[600],
@@ -57,12 +64,24 @@ class HomePage extends StatelessWidget {
                       ),
                       const SizedBox(height: 32),
                       ElevatedButton(
-                        onPressed: provider.loadPlaces,
+                        onPressed:
+                            provider.error?.contains("permanently") ?? false
+                            ? provider.openAppSettings
+                            : provider.loadPlaces,
                         style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 32,
+                            vertical: 16,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
-                        child: const Text("Allow Location Access"),
+                        child: Text(
+                          provider.error?.contains("permanently") ?? false
+                              ? "Open Settings"
+                              : "Allow Location Access",
+                        ),
                       ),
                     ],
                   ),
@@ -73,7 +92,10 @@ class HomePage extends StatelessWidget {
             return RefreshIndicator(
               onRefresh: provider.loadPlaces,
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20.0,
+                  vertical: 16.0,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -86,25 +108,34 @@ class HomePage extends StatelessWidget {
                           children: [
                             Text(
                               "Hey! $userName",
-                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: Colors.grey[600],
-                              ),
+                              style: Theme.of(context).textTheme.bodyLarge
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.grey[600],
+                                  ),
                             ),
                           ],
                         ),
                         CircleAvatar(
                           radius: 20,
                           backgroundColor: Colors.grey[300],
-                          child: userPhoto != null 
+                          child: userPhoto != null
                               ? CachedNetworkImage(
                                   imageUrl: userPhoto,
-                                  imageBuilder: (context, imageProvider) => CircleAvatar(
-                                    radius: 20,
-                                    backgroundImage: imageProvider,
+                                  imageBuilder: (context, imageProvider) =>
+                                      CircleAvatar(
+                                        radius: 20,
+                                        backgroundImage: imageProvider,
+                                      ),
+                                  placeholder: (context, url) => const Icon(
+                                    Icons.person,
+                                    color: Colors.grey,
                                   ),
-                                  placeholder: (context, url) => const Icon(Icons.person, color: Colors.grey),
-                                  errorWidget: (context, url, error) => const Icon(Icons.person, color: Colors.grey),
+                                  errorWidget: (context, url, error) =>
+                                      const Icon(
+                                        Icons.person,
+                                        color: Colors.grey,
+                                      ),
                                 )
                               : const Icon(Icons.person, color: Colors.grey),
                         ),
@@ -117,11 +148,45 @@ class HomePage extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                         height: 1.2,
                         fontSize: 32,
-                        color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black87,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.white
+                            : Colors.black87,
                       ),
                     ),
                     const SizedBox(height: 32),
-                    
+
+                    // Search Button
+                    GestureDetector(
+                      onTap: () {
+                        context.go('/home/search');
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Colors.grey[800]
+                              : Colors.grey[200],
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.search, color: Colors.grey),
+                            const SizedBox(width: 12),
+                            Text(
+                              "Search places...",
+                              style: TextStyle(
+                                color: Colors.grey[600],
+                                fontSize: 16,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
                     const SizedBox(height: 24),
 
                     // Staggered Grid
@@ -136,8 +201,13 @@ class HomePage extends StatelessWidget {
                         return PlaceCard(
                           place: provider.nearbyPlaces[index],
                           onTap: () {
-                            context.read<RecentsProvider>().addRecent(provider.nearbyPlaces[index]);
-                            context.go('/home/details', extra: provider.nearbyPlaces[index]);
+                            context.read<RecentsProvider>().addRecent(
+                              provider.nearbyPlaces[index],
+                            );
+                            context.go(
+                              '/home/details',
+                              extra: provider.nearbyPlaces[index],
+                            );
                           },
                         );
                       },
@@ -152,6 +222,4 @@ class HomePage extends StatelessWidget {
       ),
     );
   }
-
-
 }
